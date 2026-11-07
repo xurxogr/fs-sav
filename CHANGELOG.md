@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 while it is 0.x, breaking changes to the [output contract](README.md#stability)
 bump the minor version.
 
-## [Unreleased]
+## [0.4.1] - 2026-11-07
 
 ### Fixed
 
@@ -129,6 +129,7 @@ bump the minor version.
 - First release: parse Foxhole `.sav` files and extract pinned stockpiles,
   with CLI, Rust library and Python bindings.
 
+[0.4.1]: https://github.com/xurxogr/fs-sav/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/xurxogr/fs-sav/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/xurxogr/fs-sav/compare/v0.2.5...v0.3.0
 [0.2.5]: https://github.com/xurxogr/fs-sav/compare/v0.2.4...v0.2.5
