@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 while it is 0.x, breaking changes to the [output contract](README.md#stability)
 bump the minor version.
 
+## [Unreleased]
+
+### Fixed
+
+- `tech` for `GarrisonStation1`, which inherits the tech tree of
+  `GarrisonStation`.
+
 ## [0.4.0] - 2026-10-13
 
 ### Added

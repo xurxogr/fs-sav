@@ -20,7 +20,7 @@ fn tech_components(code_name: &str) -> &'static [TechComponent] {
             LargeGarrison,
             Fortifications,
         ],
-        "GarrisonStation" | "GarrisonStation2" | "TownCLargeGarrisonGS1" => &[
+        "GarrisonStation" | "GarrisonStation1" | "GarrisonStation2" | "TownCLargeGarrisonGS1" => &[
             ProvisionalGarrison,
             SmallGarrison,
             LargeGarrison,
@@ -792,6 +792,7 @@ mod tests {
         // So does every garrison station variant.
         for code_name in [
             "GarrisonStation",
+            "GarrisonStation1",
             "GarrisonStation2",
             "TownCLargeGarrisonGS1",
         ] {
