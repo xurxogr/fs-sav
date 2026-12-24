@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 while it is 0.x, breaking changes to the [output contract](README.md#stability)
 bump the minor version.
 
+## [Unreleased]
+
+### Changed
+
+- Dependencies updated to their latest versions, which resolves the published
+  advisories of pyo3, serde_json, anyhow and rustix. Building from source now
+  needs Rust 1.91.
+
+### Fixed
+
+- `watch` and `watch_save` read the save again when the system reports that it
+  may have missed file events.
+
 ## [0.4.1] - 2026-11-07
 
 ### Fixed

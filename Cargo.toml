@@ -29,18 +29,18 @@ clap = { version = "4", features = ["derive"] }
 ctrlc = "3"
 
 # File watching
-notify = "6"
-notify-debouncer-mini = "0.4"
+notify = "9"
+notify-debouncer-mini = "0.8"
 
 # Date/time
 chrono = { version = "0.4", features = ["serde"] }
 
 # Error handling
-thiserror = "1"
+thiserror = "2"
 anyhow = "1"
 
 # Python bindings (optional)
-pyo3 = { version = "0.23", features = ["extension-module", "abi3-py310"], optional = true }
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py310"], optional = true }
 
 [features]
 default = []

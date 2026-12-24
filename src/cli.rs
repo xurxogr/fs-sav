@@ -13,9 +13,10 @@ use std::time::Duration;
 
 use clap::{Args, Parser, Subcommand};
 use notify::RecursiveMode;
-use notify_debouncer_mini::{new_debouncer, DebouncedEventKind};
+use notify_debouncer_mini::new_debouncer;
 
 use crate::models::Faction;
+use crate::watcher::may_have_changed;
 use crate::{find_save_files, parse_save, parse_save_bytes, Stockpile};
 
 /// Parse a `--faction` value, accepting C/Colonial and W/Warden in any case.
@@ -156,11 +157,7 @@ fn apply_filters(
             }
 
             // With items filter (only for parse command)
-            if with_items && s.items.is_empty() {
-                return false;
-            }
-
-            true
+            !(with_items && s.items.is_empty())
         })
         .collect()
 }
@@ -260,13 +257,8 @@ where
 
             while running.load(Ordering::SeqCst) {
                 match rx.recv_timeout(Duration::from_millis(100)) {
-                    Ok(Ok(events)) => {
-                        let is_our_file = events.iter().any(|event| {
-                            event.path.file_name() == file_name
-                                && matches!(event.kind, DebouncedEventKind::Any)
-                        });
-
-                        if is_our_file {
+                    Ok(Ok(batch)) => {
+                        if may_have_changed(&batch, file_name) {
                             if let Ok(result) = parse_save(&file) {
                                 let stockpiles = apply_filters(result.stockpiles, &filters, false);
 

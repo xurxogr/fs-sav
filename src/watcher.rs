@@ -1,5 +1,6 @@
 //! File watcher for monitoring .sav file changes.
 
+use std::ffi::OsStr;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -7,7 +8,7 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use notify::RecursiveMode;
-use notify_debouncer_mini::{new_debouncer, DebouncedEventKind};
+use notify_debouncer_mini::{new_debouncer, DebouncedEventBatch, DebouncedEventKind};
 
 use crate::error::{FsSavError, Result};
 use crate::models::ParseResult;
@@ -115,14 +116,8 @@ where
 
         while !stop_flag_clone.load(Ordering::SeqCst) {
             match rx.recv_timeout(Duration::from_millis(100)) {
-                Ok(Ok(events)) => {
-                    // Check if any event is for our file
-                    let is_our_file = events.iter().any(|event| {
-                        event.path.file_name() == file_name
-                            && matches!(event.kind, DebouncedEventKind::Any)
-                    });
-
-                    if is_our_file {
+                Ok(Ok(batch)) => {
+                    if may_have_changed(&batch, file_name) {
                         match parse_save(&path) {
                             Ok(result) => {
                                 let should_emit = if emit_only_changes {
@@ -163,9 +158,49 @@ where
     })
 }
 
+/// Tell whether a file has to be read again after some events of its directory.
+///
+/// Anything other than a list of events means that some may have been missed, so the
+/// file is read to be sure.
+pub(crate) fn may_have_changed(batch: &DebouncedEventBatch, file_name: Option<&OsStr>) -> bool {
+    match batch {
+        DebouncedEventBatch::Events(events) => events.iter().any(|event| {
+            event.path.file_name() == file_name && matches!(event.kind, DebouncedEventKind::Any)
+        }),
+        _ => true,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const FIXTURE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/test.sav");
+
+    #[test]
+    fn test_missed_events_read_the_file_again() {
+        let batch = DebouncedEventBatch::Rescan;
+        assert!(may_have_changed(&batch, Some(OsStr::new("a.sav"))));
+    }
+
+    #[test]
+    fn test_only_writes_to_the_watched_file_are_reported() {
+        let dir = tempfile::tempdir().unwrap();
+        let save = dir.path().join("watched.sav");
+        std::fs::copy(FIXTURE, &save).unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut handle = watch_save(&save, move |_| tx.send(()).unwrap(), 0.1, false).unwrap();
+        rx.recv_timeout(Duration::from_secs(5)).expect("first read");
+        thread::sleep(Duration::from_millis(500));
+
+        std::fs::write(dir.path().join("other.sav"), b"x").unwrap();
+        assert!(rx.recv_timeout(Duration::from_secs(1)).is_err());
+
+        std::fs::copy(FIXTURE, &save).unwrap();
+        rx.recv_timeout(Duration::from_secs(10)).expect("rewrite");
+        handle.stop();
+    }
+
     #[test]
     fn test_watch_handle_stop() {
         let stop_flag = Arc::new(AtomicBool::new(false));

@@ -106,11 +106,7 @@ mod python {
                 }
 
                 // With items filter
-                if with_items && s.items.is_empty() {
-                    return false;
-                }
-
-                true
+                !(with_items && s.items.is_empty())
             })
             .collect()
     }
@@ -181,7 +177,7 @@ mod python {
             with_items,
         );
 
-        Python::with_gil(|py| {
+        Python::attach(|py| {
             emit_warnings(py, &result.warnings)?;
             stockpiles_to_py(py, stockpiles)
         })
@@ -232,7 +228,7 @@ mod python {
             with_items,
         );
 
-        Python::with_gil(|py| {
+        Python::attach(|py| {
             emit_warnings(py, &parsed.warnings)?;
             stockpiles_to_py(py, stockpiles)
         })
@@ -265,7 +261,7 @@ mod python {
     fn stockpile_key(stockpile: &Bound<'_, PyDict>) -> PyResult<String> {
         let coords = match stockpile.get_item("coords")? {
             Some(value) if !value.is_none() => {
-                let coords = value.downcast::<PyDict>()?;
+                let coords = value.cast::<PyDict>()?;
                 let component = |name: &str| -> PyResult<f64> {
                     match coords.get_item(name)? {
                         Some(v) => v.extract(),
@@ -316,7 +312,7 @@ mod python {
     fn info() -> PyResult<Py<PyAny>> {
         let info = ParserInfo::default();
 
-        Python::with_gil(|py| {
+        Python::attach(|py| {
             let json_str = serde_json::to_string(&info)
                 .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
 
@@ -341,7 +337,7 @@ mod python {
     fn cli_main(py: Python<'_>, argv: Vec<String>) -> i32 {
         // Release the GIL: the CLI does blocking I/O and (for `watch`) runs
         // until interrupted.
-        py.allow_threads(|| match crate::cli::run(argv) {
+        py.detach(|| match crate::cli::run(argv) {
             Ok(()) => 0,
             Err(e) => {
                 eprintln!("Error: {}", e);
